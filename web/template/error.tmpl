@@ -1,0 +1,43 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+{{- with . }}
+{{- $code := or .code 500 }}
+{{- $notFound := eq $code 404 410 }}
+<main class="fx-page" data-flx="error">
+    <div class="page-head">
+        {{- if $notFound }}
+        <h1>Page not found</h1>
+        <p>This page does not exist on this server, or the post was deleted.</p>
+        {{- else if ge $code 500 }}
+        <h1>Something went wrong</h1>
+        <p>The server could not show this page. Try again in a moment, or check the status page.</p>
+        {{- else }}
+        <h1>Something went wrong</h1>
+        <p>The server could not complete this request. The link may be incomplete or out of date.</p>
+        {{- end }}
+    </div>
+    <p class="not-found-actions">
+        <a class="btn btn-primary" href="/@fluxer">Posts by Fluxer</a>
+        <a class="btn btn-ghost" href="https://fluxerstatus.com">Check status</a>
+    </p>
+    {{- if or (not $notFound) .requestID }}
+    <p class="fx-error-id" data-flx="error-id">{{ if not $notFound }}{{ .error }} {{ end }}{{ if .requestID }}Request ID <code>{{- .requestID -}}</code>{{ end }}</p>
+    {{- end }}
+</main>
+{{- end }}

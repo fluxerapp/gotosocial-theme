@@ -1,0 +1,37 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+
+{{- with . }}
+<main class="fx-page" data-flx="about">
+    <div class="page-head">
+        <h1>About this server</h1>
+    </div>
+    <div class="fx-prose" data-flx="about-text">
+        {{- if .instance.Description }}
+        {{ .instance.Description | noescape }}
+        {{- end }}
+    </div>
+    {{- with .instance.ContactAccount }}
+    <ul class="fx-rows" data-flx="contact">
+        <li><a class="fx-account-row" href="{{- .URL -}}"><img class="fx-avatar" src="{{- .Avatar -}}" alt="" width="40" height="40"><span><strong>{{ if .DisplayName }}{{ emojify .Emojis (escape .DisplayName) }}{{ else }}{{ .Username }}{{ end }}</strong><span>@{{- .Username -}}@{{- $.instance.AccountDomain -}}</span></span></a></li>
+    </ul>
+    {{- end }}
+    <p class="fx-about-meta" data-flx="about-meta">{{ if .instance.Email }}Contact <a href="mailto:{{- .instance.Email -}}">{{- .instance.Email -}}</a>. {{ end }}This server runs <a href="https://codeberg.org/superseriousbusiness/gotosocial" rel="nofollow noreferrer noopener">GoToSocial</a>{{ with .instance.Version }} {{ . }}{{ end }}, free software under the AGPL. Our changes to its templates and theme are in <a href="https://github.com/fluxerapp/gotosocial-theme" rel="noopener" data-flx="about-theme-source">fluxerapp/gotosocial-theme</a>.</p>
+</main>
+{{- end }}

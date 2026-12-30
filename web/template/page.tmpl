@@ -1,0 +1,165 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+
+{{- define "thumbnailType" -}}
+{{- if .instance.ThumbnailType -}}
+{{- .instance.ThumbnailType -}}
+{{- else -}}
+image/webp
+{{- end -}}
+{{- end -}}
+
+{{- define "postExcerpt" -}}
+{{- $full := . -}}
+{{- $t := printf "%.64s" $full -}}
+{{- $word := 0 -}}
+{{- $sentence := 0 -}}
+{{- $line := 0 -}}
+{{- range $i := len $t -}}
+{{- $c := slice $t $i (add $i 1) -}}
+{{- if or (eq $c " ") (eq $c "\n") (eq $c "\r") -}}
+{{- $p := slice $t (subtract $i 1) $i -}}
+{{- if and (ne $p " ") (ne $p "\n") (ne $p "\r") -}}
+{{- $word = $i -}}
+{{- if and (ne $c " ") (eq $line 0) -}}{{- $line = $i -}}{{- end -}}
+{{- if or (ne $c " ") (eq $p ".") (eq $p "!") (eq $p "?") -}}{{- $sentence = $i -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if gt $line 0 -}}
+{{- $t = slice $t 0 $line -}}
+{{- if eq (slice $t (subtract $line 1)) ":" -}}{{- $t = slice $t 0 (subtract $line 1) -}}{{- end -}}
+{{- else if lt (len $t) (len $full) -}}
+{{- if gt $sentence 24 -}}
+{{- $t = slice $t 0 $sentence -}}
+{{- else -}}
+{{- if gt $word 32 -}}{{- $t = slice $t 0 $word -}}{{- end -}}
+{{- $last := slice $t (subtract (len $t) 1) -}}
+{{- if or (eq $last ".") (eq $last ",") (eq $last ":") (eq $last ";") -}}{{- $t = slice $t 0 (subtract (len $t) 1) -}}{{- end -}}
+{{- $t = print $t "…" -}}
+{{- end -}}
+{{- end -}}
+{{- $t -}}
+{{- end -}}
+
+{{- define "instanceTitle" -}}
+{{- $page := or .pageClass "" -}}
+{{- $prefix := "" -}}
+{{- $post := "" -}}
+{{- if eq $page "thread" -}}
+{{- $from := 0 -}}
+{{- range .context.Statuses -}}
+{{- if .ThreadContextStatus -}}
+{{- if .SpoilerText -}}{{- $post = demojify .SpoilerText | printf "%s" -}}
+{{- else if and (not .Sensitive) (eq (printf "%s" .ContentType) "text/markdown") .Content $.ogMeta -}}
+{{- $post = demojify $.ogMeta.Description | printf "%s" -}}
+{{- if .MediaAttachments -}}{{- $from = -1 -}}{{- end -}}
+{{- else if not .Sensitive -}}{{- $post = demojify .Text | printf "%s" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $a := -1 -}}
+{{- $b := 0 -}}
+{{- range $i := len $post -}}
+{{- $c := slice $post $i (add $i 1) -}}
+{{- if lt $from 0 -}}
+{{- if and (eq $c "]") (lt (add $i 1) (len $post)) -}}{{- $from = add $i 2 -}}{{- end -}}
+{{- else if and (ge $i $from) (ne $c " ") (ne $c "\n") (ne $c "\r") (ne $c "\t") -}}
+{{- if lt $a 0 -}}{{- $a = $i -}}{{- end -}}
+{{- $b = add $i 1 -}}
+{{- end -}}
+{{- end -}}
+{{- if lt $a 0 -}}{{- $post = "" -}}{{- else -}}{{- $post = slice $post $a $b -}}{{- end -}}
+{{- end -}}
+{{- if eq $page "about" -}}{{- $prefix = "About this server" -}}
+{{- else if eq $page "login-info" -}}{{- $prefix = "Post from an app" -}}
+{{- else if eq $page "sign-up" -}}{{- $prefix = "No sign-ups" -}}
+{{- else if eq $page "sign-in" -}}{{- $prefix = "Sign in" -}}
+{{- else if eq $page "tag" -}}{{- $prefix = printf "#%s" .tagName -}}
+{{- else if eq $page "error" -}}{{- if eq (or .code 500) 404 410 -}}{{- $prefix = "Page not found" -}}{{- else -}}{{- $prefix = "Something went wrong" -}}{{- end -}}
+{{- end -}}
+{{- if $post -}}
+{{- template "postExcerpt" $post }} | {{ .instance.Title -}}
+{{- else if $prefix -}}
+{{- $prefix }} | {{ .instance.Title -}}
+{{- else if .ogMeta -}}
+{{- demojify .ogMeta.Title | noescape -}}
+{{- else -}}
+{{- .instance.Title -}}
+{{- end -}}
+{{- end -}}
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="{{- if .robotsMeta -}}{{- .robotsMeta -}}{{- else -}}noindex, nofollow, noai, noimageai{{- end -}}">
+        <meta name="theme-color" content="#fbfcfe" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0f111b" media="(prefers-color-scheme: dark)">
+        <script src="/assets/fluxer/theme.js?v=0183082f"></script>
+        {{- if .ogMeta }}
+        {{- include "page_ogmeta.tmpl" . | indent 2 | outdentOGMeta }}
+        {{- else }}
+        {{- end }}
+        {{- if .rssFeed }}
+        <link rel="alternate" type="application/rss+xml" href="{{- .rssFeed -}}" title="{{- template "instanceTitle" . -}}">
+        {{- else }}
+        {{- end }}
+        {{- if .account }}
+        <link rel="alternate" type="application/activity+json" href="/users/{{- .account.Username -}}">
+        {{- else if .status }}
+        <link rel="alternate" type="application/activity+json" href="/users/{{- .status.Account.Username -}}/statuses/{{- .status.ID -}}">
+        {{- else }}
+        {{- end }}
+        <link rel="icon" href="{{- .instance.Thumbnail -}}" type="{{- template "thumbnailType" . -}}">
+        <link rel="apple-touch-icon" href="{{- .instance.Thumbnail -}}" type="{{- template "thumbnailType" . -}}">
+        {{- if and (eq (or .pageClass "") "profile") .account .account.HeaderAttachment }}
+        <link rel="preload" as="image" href="{{- .account.Header -}}" fetchpriority="high" media="(prefers-reduced-motion: no-preference)">
+        <link rel="preload" as="image" href="{{- .account.HeaderStatic -}}" fetchpriority="high" media="(prefers-reduced-motion: reduce)">
+        {{- end }}
+        <link rel="preload" href="/assets/fluxer/ScoutieSans-latin.woff2" as="font" type="font/woff2" crossorigin data-flx="font-preload">
+        <link rel="preload" href="/assets/fluxer/MartianGroteskVF.woff2" as="font" type="font/woff2" crossorigin data-flx="font-preload">
+        {{- include "page_stylesheets.tmpl" . | indent 2 }}
+        {{- range .javascript }}
+        {{- if not .Bottom }}
+        <script type="text/javascript" src="{{- .Src -}}"{{- if .Async }} async=""{{- end -}}{{- if .Defer }} defer=""{{- end -}}></script>
+        {{- end }}
+        {{- end }}
+        <script src="/assets/fluxer/menu.js?v=eaec90c9" defer></script>
+        <title>{{- template "instanceTitle" . -}}</title>
+    </head>
+    <body class="page{{- if .pageClass }} {{ .pageClass }}-page{{- end -}}">
+        <a class="skip-link" href="#main">Skip to content</a>
+        <header class="page-header">
+            {{- include "page_header.tmpl" . | indent 3 }}
+        </header>
+        <div class="page-content" id="main" tabindex="-1">
+            {{- include .pageContent . | indent 3 | outdentPreformatted }}
+        </div>
+        <footer class="page-footer">
+            {{- include "page_footer.tmpl" . | indent 3 }}
+        </footer>
+        {{- range .javascript }}
+        {{- if .Bottom }}
+        <script type="text/javascript" src="{{- .Src -}}"></script>
+        {{- end }}
+        {{- end }}
+    </body>
+</html>

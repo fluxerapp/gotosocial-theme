@@ -1,0 +1,49 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+
+{{- with . }}
+{{- $list := .context.Statuses }}
+{{- $n := len $list }}
+{{- $focus := index $list 0 }}
+{{- range $list }}{{- if .ThreadContextStatus }}{{- $focus = . }}{{- end }}{{- end }}
+<main class="fx-thread" data-flx="thread">
+    <nav class="crumbs" data-flx="crumbs" aria-label="Breadcrumb"><a href="{{- $focus.Account.URL -}}">{{ if $focus.Account.DisplayName }}{{ emojify $focus.Account.Emojis (escape $focus.Account.DisplayName) }}{{ else }}{{ $focus.Account.Username }}{{ end }}</a><span aria-hidden="true">/</span><span>Post</span></nav>
+    <h1 class="visually-hidden">Post by {{ if $focus.Account.DisplayName }}{{ emojify $focus.Account.Emojis (escape $focus.Account.DisplayName) }}{{ else }}{{ $focus.Account.Username }}{{ end }}</h1>
+    <section class="fx-feed fx-thread-main thread" data-flx="thread-main" aria-label="Thread">
+        {{- if .context.ThreadHidden }}
+        <p class="fx-empty" data-flx="hidden-note">{{ .context.ThreadHidden }} more {{ if eq .context.ThreadHidden 1 }}post in this thread is{{ else }}posts in this thread are{{ end }} hidden or not public.</p>
+        {{- end }}
+        {{- range $i, $s := $list }}
+        {{- $joined := false }}
+        {{- if lt (add $i 1) $n }}{{- with (index $list (add $i 1)).InReplyToID }}{{- if eq (deref .) $s.ID }}{{- $joined = true }}{{- end }}{{- end }}{{- end }}
+        <article class="fx-post h-entry{{ if $s.ThreadContextStatus }} fx-post-focus{{ end }}{{ if $joined }} fx-post-joined{{ end }}" data-flx="post" id="{{- $s.ID -}}"{{ if $s.ThreadContextStatus }} aria-current="page"{{ end }}>
+            {{- include "status.tmpl" $s | indent 3 }}
+        </article>
+        {{- if and $s.ThreadLastMain $.context.ThreadReplies }}
+    </section>
+    <section class="fx-feed fx-thread-replies" data-flx="thread-replies" aria-labelledby="fx-replies">
+        <h2 class="visually-hidden" id="fx-replies">Replies</h2>
+        {{- end }}
+        {{- end }}
+        {{- if .context.ThreadRepliesHidden }}
+        <p class="fx-empty" data-flx="hidden-note">{{ .context.ThreadRepliesHidden }} more {{ if eq .context.ThreadRepliesHidden 1 }}reply is{{ else }}replies are{{ end }} hidden or not public.</p>
+        {{- end }}
+    </section>
+</main>
+{{- end }}

@@ -1,0 +1,33 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+
+{{- with . }}
+<main class="fx-page" data-flx="login-info">
+    <div class="page-head">
+        <h1>Post from an app</h1>
+        <p>This server has no web app for posting. Sign in from any app that works with Mastodon accounts. Profile and account settings are under <a href="/settings">Settings</a>.</p>
+    </div>
+    <ul class="fx-rows" data-flx="app-list">
+        <li><a href="https://tusky.app" rel="nofollow noreferrer noopener"><strong>Tusky</strong><span>A light, open source app for Android</span></a></li>
+        <li><a href="https://github.com/feditext/feditext" rel="nofollow noreferrer noopener"><strong>Feditext</strong><span>An app for iPhone, iPad and Mac</span></a></li>
+        <li><a href="https://masto-fe.superseriousbusiness.org" rel="nofollow noreferrer noopener"><strong>Masto-FE</strong><span>The Mastodon web app, adapted for GoToSocial</span></a></li>
+        <li><a href="https://joinmastodon.org/apps" rel="nofollow noreferrer noopener"><strong>More apps</strong><span>Listed on the Mastodon site</span></a></li>
+    </ul>
+</main>
+{{- end }}

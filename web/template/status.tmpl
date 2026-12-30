@@ -1,0 +1,132 @@
+{{- /*
+// GoToSocial
+// Copyright (C) GoToSocial Authors admin@gotosocial.org
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/ -}}
+
+{{- define "fxText" -}}
+{{- with .Content }}
+<div class="fx-post-text e-content" data-flx="post-text" lang="{{- $.LanguageTag.TagStr -}}">
+    {{ noescape . | emojify $.Emojis }}
+</div>
+{{- end }}
+{{- if .Poll }}
+{{- include "status_poll.tmpl" . }}
+{{- end }}
+{{- end -}}
+
+{{- define "fxShortDate" -}}
+{{- $p := timestampPrecise . -}}
+{{- if eq (len $p) 19 -}}
+{{- slice $p 0 4 -}}{{- if eq (slice $p 4 5) "0" -}}{{- slice $p 5 6 -}}{{- else -}}{{- slice $p 4 6 -}}{{- end -}}{{- slice $p 6 12 -}}
+{{- else -}}
+{{- $p -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "fxFullDate" -}}
+{{- $p := timestampPrecise . -}}
+{{- if eq (len $p) 19 -}}
+{{- slice $p 0 4 -}}{{- if eq (slice $p 4 5) "0" -}}{{- slice $p 5 6 -}}{{- else -}}{{- slice $p 4 6 -}}{{- end -}}{{- slice $p 6 19 -}}
+{{- else -}}
+{{- $p -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "fxMedia" -}}
+<div class="fx-media" data-flx="media" data-count="{{ len .MediaAttachments }}" role="group" aria-label="{{ len .MediaAttachments }} {{ if eq (len .MediaAttachments) 1 }}attachment{{ else }}attachments{{ end }}">
+    {{- range $index, $m := .MediaAttachments }}
+    {{- if eq $m.Type "image" }}
+    {{- $bigger := or (gt $m.Meta.Original.Width $m.Meta.Small.Width) (gt $m.Meta.Original.Height $m.Meta.Small.Height) }}
+    {{- if $bigger }}
+    <a class="fx-media-item" data-flx="media-item" href="{{- $m.URL -}}" target="_blank" rel="noopener">
+    {{- else }}
+    <div class="fx-media-item" data-flx="media-item">
+    {{- end }}
+        <img src="{{- $m.PreviewURL -}}" loading="lazy" alt="{{- with $m.Description }}{{ . }}{{ end -}}"{{ if $m.Meta.Small.Width }} width="{{- $m.Meta.Small.Width -}}" height="{{- $m.Meta.Small.Height -}}"{{ end }}{{ if or (ne $m.Meta.Focus.X 0.0) (ne $m.Meta.Focus.Y 0.0) }} data-object-position="{{ objectPosition $m.Meta.Focus.X $m.Meta.Focus.Y }}"{{ end }}>
+        {{- if $m.Description }}
+        <span class="fx-media-alt" data-flx="media-alt" aria-hidden="true">ALT</span>
+        {{- end }}
+    {{- if $bigger }}
+        <span class="visually-hidden">{{ if $m.Description }}, {{ else }}Image {{ increment $index }}, {{ end }}open the original in a new tab</span>
+    </a>
+    {{- else }}
+    </div>
+    {{- end }}
+    {{- else if or (eq $m.Type "video") (eq $m.Type "gifv") (eq $m.Type "audio") }}
+    <div class="fx-media-item" data-flx="media-item">
+        <video controls playsinline {{- if eq $m.Type "gifv" }} preload="auto" muted loop{{ else }} preload="none"{{ end }} poster="{{- $m.PreviewURL -}}"{{ if $m.Description }} aria-label="{{- $m.Description -}}" title="{{- $m.Description -}}"{{ end }}>
+            <source type="{{- $m.MIMEType -}}" src="{{- $m.URL -}}">
+        </video>
+    </div>
+    {{- else }}
+    <a class="fx-media-item fx-media-file" data-flx="media-item" href="{{- $m.RemoteURL -}}" rel="nofollow noreferrer noopener">{{ if $m.Description }}{{ $m.Description }}{{ else }}Open attached file{{ end }}</a>
+    {{- end }}
+    {{- end }}
+</div>
+{{- end -}}
+
+{{- with . }}
+<div class="fx-post-side" data-flx="post-side">
+    <picture class="fx-avatar" data-flx="avatar">
+        {{- if .Account.AvatarAttachment }}
+        <source srcset="{{- .Account.AvatarStatic -}}" type="{{- .Account.AvatarAttachment.PreviewMIMEType -}}" media="(prefers-reduced-motion: reduce)">
+        {{- end }}
+        <img src="{{- .Account.Avatar -}}" loading="lazy" alt="" width="40" height="40">
+    </picture>
+</div>
+<div class="fx-post-main" data-flx="post-main">
+    <header class="fx-post-head" data-flx="post-head">
+        <a class="fx-post-author p-author h-card u-url" data-flx="post-author" href="{{- .Account.URL -}}" rel="author{{ if not .Local }} nofollow noreferrer noopener{{ end }}"><span class="fx-post-name p-name">{{ if .Account.DisplayName }}{{ emojify .Account.Emojis (escape .Account.DisplayName) }}{{ else }}{{ .Account.Username }}{{ end }}</span> <span class="fx-post-handle p-nickname">@{{- .Account.Acct -}}</span></a>
+        {{- if not .ThreadContextStatus }}
+        <a class="fx-post-time u-url" data-flx="post-time" href="{{- .URL -}}"{{ if not .Local }} rel="nofollow noreferrer noopener"{{ end }}><time class="dt-published" data-flx="time" datetime="{{- .CreatedAt -}}" title="{{- .CreatedAt | timestampPrecise -}}">{{- template "fxShortDate" .CreatedAt -}}</time></a>
+        {{- end }}
+    </header>
+    {{- if .SpoilerText }}
+    <details class="fx-cw" data-flx="cw">
+        <summary data-flx="cw-summary"><span class="fx-cw-text p-summary" lang="{{- .LanguageTag.TagStr -}}">{{ noescape .SpoilerContent | emojify .Emojis }}</span><span class="fx-cw-toggle" data-flx="cw-toggle"><span class="fx-cw-show">Show post</span><span class="fx-cw-hide">Hide post</span></span></summary>
+        <div class="fx-cw-body" data-flx="cw-body">
+            {{- template "fxText" . }}
+            {{- if .MediaAttachments }}
+            {{- template "fxMedia" . }}
+            {{- end }}
+        </div>
+    </details>
+    {{- else }}
+    {{- template "fxText" . }}
+    {{- if .MediaAttachments }}
+    {{- if .Sensitive }}
+    <details class="fx-cw" data-flx="cw">
+        <summary data-flx="cw-summary"><span class="fx-cw-text">Sensitive media</span><span class="fx-cw-toggle" data-flx="cw-toggle"><span class="fx-cw-show">Show media</span><span class="fx-cw-hide">Hide media</span></span></summary>
+        <div class="fx-cw-body" data-flx="cw-body">
+            {{- template "fxMedia" . }}
+        </div>
+    </details>
+    {{- else }}
+    {{- template "fxMedia" . }}
+    {{- end }}
+    {{- end }}
+    {{- end }}
+    {{- if .ThreadContextStatus }}
+    <p class="fx-post-date" data-flx="post-date"><a class="u-url" href="{{- .URL -}}"{{ if not .Local }} rel="nofollow noreferrer noopener"{{ end }}><time class="dt-published" data-flx="time" data-time="full" datetime="{{- .CreatedAt -}}" title="{{- .CreatedAt | timestampPrecise -}}">{{- template "fxFullDate" .CreatedAt -}}</time></a>{{ if .EditedAt }}<span data-flx="post-edited">Edited</span>{{ end }}</p>
+    {{- end }}
+    <ul class="fx-post-counts" data-flx="post-counts" aria-label="Interactions">
+        <li title="Replies"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="M232 200a8 8 0 0 1-16 0 88.1 88.1 0 0 0-88-88H51.31l34.35 34.34a8 8 0 0 1-11.32 11.32l-48-48a8 8 0 0 1 0-11.32l48-48a8 8 0 0 1 11.32 11.32L51.31 96H128a104.11 104.11 0 0 1 104 104Z"/></svg>{{ if .RepliesCount }}<span aria-hidden="true">{{ .RepliesCount }}</span>{{ end }}<span class="visually-hidden">{{ .RepliesCount }} {{ if eq .RepliesCount 1 }}reply{{ else }}replies{{ end }}</span></li>
+        <li title="Boosts"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="M24 128a72.08 72.08 0 0 1 72-72h108.69l-10.35-10.34a8 8 0 0 1 11.32-11.32l24 24a8 8 0 0 1 0 11.32l-24 24a8 8 0 0 1-11.32-11.32L204.69 72H96a56.06 56.06 0 0 0-56 56 8 8 0 0 1-16 0Zm200-8a8 8 0 0 0-8 8 56.06 56.06 0 0 1-56 56H51.31l10.35-10.34a8 8 0 0 0-11.32-11.32l-24 24a8 8 0 0 0 0 11.32l24 24a8 8 0 0 0 11.32-11.32L51.31 200H160a72.08 72.08 0 0 0 72-72 8 8 0 0 0-8-8Z"/></svg>{{ if .ReblogsCount }}<span aria-hidden="true">{{ .ReblogsCount }}</span>{{ end }}<span class="visually-hidden">{{ .ReblogsCount }} {{ if eq .ReblogsCount 1 }}boost{{ else }}boosts{{ end }}</span></li>
+        <li title="Favourites"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18 97.26A16.38 16.38 0 0 0 224.92 86l-59-4.76-22.78-55.09a16.36 16.36 0 0 0-30.27 0L90.11 81.23 31.08 86a16.46 16.46 0 0 0-9.37 28.86l45 38.83L53 211.75a16.38 16.38 0 0 0 24.5 17.82L128 198.49l50.53 31.08A16.4 16.4 0 0 0 203 211.75l-13.76-58.07 45-38.83a16.43 16.43 0 0 0 4.94-17.59Zm-15.34 5.47-48.7 42a8 8 0 0 0-2.56 7.91l14.88 62.8a.37.37 0 0 1-.17.48c-.18.14-.23.11-.38 0l-54.72-33.65a8 8 0 0 0-8.38 0l-54.72 33.67c-.15.09-.19.12-.38 0a.37.37 0 0 1-.17-.48l14.88-62.8a8 8 0 0 0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16a8 8 0 0 0 6.72-4.94l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153 91.86a8 8 0 0 0 6.75 4.92l63.92 5.16c.15 0 .24 0 .33.29s0 .4-.16.5Z"/></svg>{{ if .FavouritesCount }}<span aria-hidden="true">{{ .FavouritesCount }}</span>{{ end }}<span class="visually-hidden">{{ .FavouritesCount }} {{ if eq .FavouritesCount 1 }}favourite{{ else }}favourites{{ end }}</span></li>
+    </ul>
+</div>
+{{- end }}
